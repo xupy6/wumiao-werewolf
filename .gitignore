@@ -1,0 +1,14 @@
+node_modules
+dist
+.env
+.cache
+*.log
+.DS_Store
+models/kokoro/*.onnx
+models/kokoro/*.bin
+
+# Android build outputs & local signing
+android/build/
+release/
+*.idsig
+.wumiao-signing/

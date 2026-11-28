@@ -1,7 +1,16 @@
 export const KEY_STORAGE = 'wumiao.deepseekKey'
+export const TTS_KEY_STORAGE = 'wumiao.qwenTtsKey'
 
 export function getStoredApiKey(): string {
   try { return localStorage.getItem(KEY_STORAGE) || '' } catch { return '' }
+}
+
+export function getStoredTtsKey(): string {
+  try { return localStorage.getItem(TTS_KEY_STORAGE) || '' } catch { return '' }
+}
+
+export function saveStoredTtsKey(key: string) {
+  try { localStorage.setItem(TTS_KEY_STORAGE, key.trim()) } catch { /* noop */ }
 }
 
 export function saveStoredApiKey(key: string) {

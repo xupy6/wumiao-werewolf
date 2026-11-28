@@ -13,7 +13,7 @@ import SettingsSheet from './components/SettingsSheet'
 import ApiKeySheet from './components/ApiKeySheet'
 import { X } from 'lucide-react'
 import { isStandaloneMode } from './lib/runtime'
-import { getStoredApiKey } from './lib/apiKey'
+import { getStoredApiKey, getStoredTtsKey } from './lib/apiKey'
 
 type Screen = 'home' | 'game' | 'result'
 type SheetTab = 'public' | 'private'
@@ -174,7 +174,7 @@ export default function App() {
 
   const requestStart = () => {
     setSetupError(null)
-    if (isStandaloneMode() && !getStoredApiKey().startsWith('sk-')) {
+    if (!getStoredApiKey().startsWith('sk-') || !getStoredTtsKey()) {
       setKeyThenSetup(true)
       setApiKeyOpen(true)
       return

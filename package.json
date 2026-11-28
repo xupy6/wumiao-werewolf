@@ -1,7 +1,7 @@
 {
   "name": "wumiao-werewolf",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "雾灯村 · 狼人杀 — DeepSeek 驱动的单机多人格 AI 狼人杀",
   "scripts": {

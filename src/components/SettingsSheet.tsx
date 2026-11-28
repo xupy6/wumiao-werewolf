@@ -40,7 +40,7 @@ export default function SettingsSheet({
           {standalone && (
             <button className="settings-row" onClick={onEditKey}>
               <span className="settings-icon"><KeyRound size={19} /></span>
-              <span><b>DeepSeek 密钥</b><small>{health?.deepseek.configured ? '已保存在本机；可更换' : '还没填，AI 村民需要它'}</small></span>
+              <span><b>API 密钥</b><small>DeepSeek + Qwen3-TTS，均只存本机</small></span>
               <ExternalLink size={15} />
             </button>
           )}
@@ -49,7 +49,7 @@ export default function SettingsSheet({
             <h3>本机状态</h3>
             <div className="status-table">
               <div><span>DeepSeek</span><b className={health?.deepseek.configured ? 'ok' : 'warn'}>{health?.deepseek.configured ? `已接通 · ${health.deepseek.model}` : '未配置'}</b></div>
-              <div><span>{standalone ? 'Android 语音' : '开源语音'}</span><b className={health?.tts.available ? 'ok' : 'warn'}>{standalone ? '系统 TTS' : health?.tts.available ? (health.tts.local ? 'VITS 本地就绪' : 'Edge TTS 就绪') : '使用浏览器朗读'}</b></div>
+              <div><span>语音</span><b className={health?.tts.available ? 'ok' : 'warn'}>{health?.tts.engine === 'qwen-tts' ? 'Qwen3-TTS 已配置' : '需要 Qwen-TTS Key'}</b></div>
               <div><span>{standalone ? 'Android 识别' : '语音识别'}</span><b className={(standalone && (window as any).WumiaoNative) || (typeof window !== 'undefined' && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)) ? 'ok' : 'warn'}>
                 {standalone ? ((window as any).WumiaoNative ? 'Android 原生支持' : '仅文字输入') : (typeof window !== 'undefined' && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)) ? '浏览器支持' : '仅文字输入'}
               </b></div>
@@ -67,8 +67,8 @@ export default function SettingsSheet({
             </button>
           </div>
 
-          <p className="settings-note">独立版没有云端中转：DeepSeek Key 只保存在本机 WebView，AI 文字直接请求 DeepSeek 官方接口；声音使用 Android 系统 TTS。自建 Agent、博弈、NLP 与界面图形均在本项目内，图标来自 Lucide。</p>
-          <p className="settings-version">雾灯村 · 狼人杀 v1.0.1</p>
+          <p className="settings-note">独立版没有云端中转：DeepSeek 与 Qwen3-TTS 的 Key 都只保存在本机 WebView；文字直连 DeepSeek，语音直连阿里云百炼。自建 Agent、博弈、NLP 与界面图形均在本项目内，图标来自 Lucide。</p>
+          <p className="settings-version">雾灯村 · 狼人杀 v1.0.2</p>
         </div>
       </section>
     </div>

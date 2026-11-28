@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GameEvent } from '../types'
-import { fetchTts } from './api'
 import { getSharedAudio } from './audio'
 import { hasNativeBridge, isStandaloneMode } from './runtime'
+import { getStoredTtsKey } from './apiKey'
+import { synthesizeQwen } from './qwenTts'
 
 function rateValue(rate?: string) {
   const m = /^([+-]?)(\d+)%$/.exec(rate || '')
@@ -166,35 +167,42 @@ export function useVoice(enabled: boolean): VoiceController {
       return done
     }
 
-    try {
-      const url = await fetchTts(text, event.data?.voice, event.data?.rate, event.data?.pitch, event.data?.localVoice, event.data?.vitsModel, event.data?.vitsSid)
-      if (token !== tokenRef.current) return
-      const audio = getSharedAudio()
-      audio.src = url
-      audio.volume = 1
-      audio.onplaying = () => {
-        if (token === tokenRef.current) markAudible()
-      }
-      audio.onended = () => {
-        if (token === tokenRef.current) settle()
-      }
-      audio.onerror = () => {
-        if (token === tokenRef.current) fallback()
-      }
-      await audio.play()
-      markAudible()
-    } catch (e) {
-      if (token !== tokenRef.current) return
-      // 服务器 TTS 失败：Android 原生 TTS → 浏览器 speechSynthesis
-      if (hasNativeBridge()) {
-        try {
-          await nativeSpeak()
+    const ttsKey = getStoredTtsKey()
+    if (ttsKey) {
+      try {
+        // Qwen3-TTS-Flash 2026：用户自己的 DashScope Key，只在浏览器/App 内直连官方接口。
+        const url = await synthesizeQwen(text, String(event.data?.qwenVoice || 'Serena'), ttsKey)
+        if (token !== tokenRef.current) return
+        const audio = getSharedAudio()
+        audio.src = url
+        audio.volume = 1
+        audio.onplaying = () => {
+          if (token === tokenRef.current) markAudible()
+        }
+        audio.onended = () => {
           if (token === tokenRef.current) settle()
-          return done
-        } catch { /* fall through */ }
+        }
+        audio.onerror = () => {
+          if (token === tokenRef.current) fallback()
+        }
+        await audio.play()
+        markAudible()
+        return done
+      } catch (e) {
+        console.warn('[Qwen3-TTS] 失败，回退系统语音：', e instanceof Error ? e.message : e)
       }
-      try { fallback() } catch { setBlocked(true); settle() }
     }
+
+    // 没有可用的在线语音时，回退到 Android 原生 TTS → 浏览器语音。
+    if (hasNativeBridge()) {
+      try {
+        markAudible()
+        await nativeSpeak()
+        if (token === tokenRef.current) settle()
+        return done
+      } catch { /* fall through */ }
+    }
+    try { fallback() } catch { setBlocked(true); setAudibleSeq(event.seq); settle() }
     return done
   }, [settle, stop])
 

@@ -33,7 +33,7 @@ export default function RulesSheet({ open, onClose }: { open: boolean; onClose: 
               <li><b>NLP：</b>本地分析发言里的含糊、自证、攻击性、证据密度和复读程度，作为心证变化的弱信号。</li>
               <li><b>Agent：</b>DeepSeek 根据人格与局势生成公开发言，并输出指控、信任、身份宣称等结构化意图。</li>
               <li><b>ASR：</b>发言时可用浏览器语音识别；不支持时会明确提示改用打字。</li>
-              <li><b>声音：</b>{isStandaloneMode() ? '独立版使用 Android 系统 TTS（需系统安装中文语音）；失败时回退浏览器朗读。' : '本机 VITS 多说话人中文模型为每个村民分配不同男/女声与音色，模型与推理完全在手机本地；失败时才回退 Edge TTS 或系统朗读。'}</li>
+              <li><b>声音：</b>语音使用 Qwen3-TTS-Flash（阿里云百炼，2026），每位角色分配不同音色；需要用户在 App 内填入自己的 Qwen-TTS Key，失败时回退系统朗读。</li>
             </ul>
           </section>
 
@@ -45,13 +45,13 @@ export default function RulesSheet({ open, onClose }: { open: boolean; onClose: 
 
           <section className="rule-block">
             <div className="rule-title"><ShieldCheck size={18} /><h3>边界与隐私</h3></div>
-            <p>DeepSeek API Key 只保存在本机服务端，不会下发到浏览器。对局中公开的发言会作为提示词发给 DeepSeek 以生成回应；{isStandaloneMode() ? '独立版台词由 Android 系统语音朗读，不经过第三方语音服务。' : '语音优先由本机 VITS 多说话人模型合成，不需要把台词发给第三方语音服务。'}这是一局单人游戏，没有在线匹配。</p>
+            <p>DeepSeek API Key 只保存在本机服务端，不会下发到浏览器。对局中公开的发言会作为提示词发给 DeepSeek 以生成回应；台词会发送给阿里云百炼 Qwen3-TTS 以合成语音；DeepSeek Key 与 Qwen-TTS Key 都只保存在本机 App，不经过本项目服务器。这是一局单人游戏，没有在线匹配。</p>
             <p className="rule-small">AI 的“怀疑度”和 NLP 侧写是游戏机制，不是对人的测谎；终局数据仅用于复盘。</p>
           </section>
 
           <section className="rule-block tech-block">
             <div className="rule-title"><Mic size={18} /><Volume2 size={18} /><h3>技术组成</h3></div>
-            <p>React + Vite 前端 / Node + Express 状态机 / DeepSeek Chat / {isStandaloneMode() ? 'Android 原生 TTS' : 'VITS 多说话人本地开源语音'} / 浏览器 Web Speech / CSS + SVG 视觉。</p>
+            <p>React + Vite 前端 / Node + Express 状态机 / DeepSeek Chat / 'Qwen3-TTS 2026 云端语音' / 浏览器 Web Speech / CSS + SVG 视觉。</p>
           </section>
         </div>
       </section>

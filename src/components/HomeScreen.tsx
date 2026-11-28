@@ -93,11 +93,11 @@ export default function HomeScreen({ health, onStart, onRules, onSettings }: {
           {health?.deepseek.configured ? (
             <span>DeepSeek 已接通 · {health.deepseek.model}</span>
           ) : health ? (
-            <span className="warn-text">{health.tts.engine === 'android-native' ? '填入你的 DeepSeek Key 后开局' : 'DeepSeek 未接通，将使用本地人格'}</span>
+            <span className="warn-text">填入两把 Key 后开局</span>
           ) : <span>正在确认灯火…</span>}
           <span className="engine-sep" />
           <Volume2 size={13} />
-          <span>{health?.tts.available ? (health.tts.engine === 'android-native' ? 'Android 原生语音' : health.tts.engine === 'browser' ? '浏览器朗读' : health.tts.local ? 'VITS 中文语音就绪' : '云端语音就绪') : '浏览器朗读'}</span>
+          <span>{health?.tts.engine === 'qwen-tts' ? 'Qwen3-TTS 就绪' : health?.tts.available ? '系统朗读' : '未配置语音'}</span>
         </div>
       </footer>
     </div>

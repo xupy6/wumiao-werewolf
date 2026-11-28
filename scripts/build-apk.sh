@@ -12,7 +12,7 @@ KEYSTORE_DIR="$HOME/.wumiao-signing"
 KEYSTORE="$KEYSTORE_DIR/wumiao-release.jks"
 PASSFILE="$KEYSTORE_DIR/pass.txt"
 ALIAS="wumiao"
-VERSION="1.0.1"
+VERSION="1.0.2"
 OUT="$ROOT/release"
 BUILD="$ROOT/android/build"
 ZIP=$(command -v zip || true)
@@ -61,7 +61,7 @@ build_flavor() {
   local assets="$BUILD/assets-$flavor"
   local unsigned="$BUILD/$flavor-unsigned.apk"
   local aligned="$BUILD/$flavor-aligned.apk"
-  local final="$OUT/Wumiao-${VERSION}-${flavor}.apk"
+  local final="$OUT/Wumiao-${VERSION}.apk"
   rm -rf "$assets" "$unsigned" "$aligned"
   mkdir -p "$assets"
   if [ "$flavor" = "standalone" ]; then
@@ -81,7 +81,6 @@ build_flavor() {
 }
 
 build_flavor standalone AndroidManifest-standalone.xml
-build_flavor local AndroidManifest-local.xml
 
 echo
 echo "APK 输出目录: $OUT"

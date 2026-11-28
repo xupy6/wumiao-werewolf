@@ -135,12 +135,12 @@ export default function SetupSheet({ open, health, busy, error, voiceOn, onToggl
 
           <button type="button" className="voice-row" onClick={onToggleVoice}>
             <span className="voice-row-icon">{voiceOn ? <Volume2 size={19} /> : <VolumeX size={19} />}</span>
-            <span><b>AI 村民的声音</b><small>{health?.tts.engine === 'android-native' ? 'Android 系统语音；关掉后只看笔录' : 'VITS 多说话人 22kHz 中文语音；关掉后只看笔录'}</small></span>
+            <span><b>AI 村民的声音</b><small>Qwen3-TTS 云端语音；关掉后只看笔录</small></span>
             <span className={`switch ${voiceOn ? 'on' : ''}`}><i /></span>
           </button>
 
           {health && !health.deepseek.configured && (
-            <p className="inline-warning">DeepSeek 密钥未接通，AI 会退到本地人格发言；游戏仍可进行。</p>
+            <p className="inline-warning">还缺 DeepSeek 或 Qwen-TTS 的 Key；先补齐，村民才能说话。</p>
           )}
           {error && <p className="inline-error" role="alert">{error}</p>}
         </div>

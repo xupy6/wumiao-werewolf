@@ -1,6 +1,6 @@
 import type { GameResponse, Health, SetupOptions } from '../types'
 import { createGame as engineCreate, submitAction, autoAdvance, publicState, getVisibleEvents } from '../../server/engine.js'
-import { getStoredApiKey } from './apiKey'
+import { getStoredApiKey, getStoredTtsKey } from './apiKey'
 import { hasNativeBridge } from './runtime'
 
 type EngineGame = Parameters<typeof publicState>[0]
@@ -12,16 +12,17 @@ function snapshot(game: EngineGame, since = 0): GameResponse {
 
 export async function getLocalHealth(): Promise<Health> {
   const native = hasNativeBridge()
+  const ttsKey = getStoredTtsKey()
   return {
     ok: true,
-    version: '1.0.0-standalone',
-    deepseek: { model: 'deepseek-chat', configured: getStoredApiKey().startsWith('sk-') },
+    version: '1.0.2-single-apk',
+    deepseek: { model: 'deepseek-flash', configured: getStoredApiKey().startsWith('sk-') },
     tts: {
-      available: native || (typeof window !== 'undefined' && 'speechSynthesis' in window),
-      engine: native ? 'android-native' : 'browser',
-      local: true,
+      available: Boolean(ttsKey) || native || (typeof window !== 'undefined' && 'speechSynthesis' in window),
+      engine: ttsKey ? 'qwen-tts' : native ? 'android-native' : 'browser',
+      local: false,
       edge: false,
-      model: native ? 'Android System TTS' : 'browser speechSynthesis',
+      model: ttsKey ? 'Qwen3-TTS-Flash (2026)' : native ? 'Android System TTS' : 'browser speechSynthesis',
     },
     asr: native ? 'android-native' : 'browser-web-speech',
   }

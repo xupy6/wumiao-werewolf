@@ -3,17 +3,10 @@ let standaloneCache: boolean | null = null
 export function isStandaloneMode(): boolean {
   if (typeof window === 'undefined') return false
   if (standaloneCache !== null) return standaloneCache
-  let flag = false
-  if ((window as any).__WUMIAO_STANDALONE__ === true) flag = true
-  try {
-    if (new URLSearchParams(window.location.search).get('standalone') === '1') flag = true
-  } catch { /* noop */ }
-  try {
-    if (sessionStorage.getItem('wumiao.standalone') === '1') flag = true
-    if (flag) sessionStorage.setItem('wumiao.standalone', '1')
-  } catch { /* noop */ }
-  standaloneCache = flag
-  return flag
+  // v1.0.2 起只保留单 App 形态：游戏引擎和 Qwen3-TTS 都在客户端，
+  // 不再区分“独立版 / 本机服务版”。
+  standaloneCache = true
+  return true
 }
 
 export function hasNativeBridge(): boolean {

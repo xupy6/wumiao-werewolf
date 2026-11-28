@@ -36,7 +36,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     name: '雾灯村 · 狼人杀',
-    version: '1.0.1',
+    version: '1.0.2',
     deepseek: requestMeta(),
     tts: providerInfo(),
     asr: 'browser-web-speech',

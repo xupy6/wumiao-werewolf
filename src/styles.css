@@ -1112,3 +1112,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .key-actions .quiet-button { flex: 0 0 auto; }
 .key-actions .primary-button { flex: 1; }
 .key-foot { margin: 14px 0 0; color: rgba(232, 222, 196, .24); font-size: 8.5px; line-height: 1.65; }
+.key-note { display: flex; align-items: flex-start; gap: 6px; margin-top: 13px; color: rgba(232, 222, 196, .38); font-size: 9px; line-height: 1.65; }
+.key-note svg { flex: 0 0 auto; margin-top: 1px; color: var(--gold); opacity: .7; }
+.field-label small { color: rgba(232, 222, 196, .35); font-size: 9px; font-weight: 400; }

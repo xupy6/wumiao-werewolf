@@ -12,8 +12,8 @@ export function getBaseUrl() {
   return process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com'
 }
 export function getModel() {
-  if (isBrowser) return readLocal('wumiao.deepseekModel', 'deepseek-chat')
-  return process.env.DEEPSEEK_MODEL || 'deepseek-chat'
+  if (isBrowser) return readLocal('wumiao.deepseekModel', 'deepseek-flash')
+  return process.env.DEEPSEEK_MODEL || 'deepseek-flash'
 }
 export function getApiKey() {
   if (isBrowser) return readLocal('wumiao.deepseekKey')

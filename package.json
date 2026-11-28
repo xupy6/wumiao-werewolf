@@ -1,7 +1,7 @@
 {
   "name": "wumiao-werewolf",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "雾灯村 · 狼人杀 — DeepSeek 驱动的单机多人格 AI 狼人杀",
   "scripts": {
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "start": "node server/index.js",
     "icons": "node scripts/make-icons.mjs",
-    "setup:tts": "python3 scripts/download-kokoro.py",
+    "setup:tts": "python3 scripts/download-vits.py",
     "check": "tsc --noEmit && node --check server/index.js && node --check server/engine.js && node --check server/tts.js",
     "apk": "bash scripts/build-apk.sh"
   },

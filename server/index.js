@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createGame, submitAction, autoAdvance, publicState, getVisibleEvents } from './engine.js'
 import { requestMeta, isConfigured } from './deepseek.js'
-import { synthesize, ttsAvailable, providerInfo } from './tts.js'
+import { synthesize, ttsAvailable, providerInfo, warmupTts } from './tts.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -36,7 +36,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     name: '雾灯村 · 狼人杀',
-    version: '1.0.0',
+    version: '1.0.1',
     deepseek: requestMeta(),
     tts: providerInfo(),
     asr: 'browser-web-speech',
@@ -100,10 +100,10 @@ app.post('/api/games/:id/action', (req, res) => {
 
 app.post('/api/tts', async (req, res) => {
   try {
-    const { text, voice, localVoice, rate, pitch } = req.body || {}
+    const { text, voice, vitsModel, vitsSid, rate, pitch } = req.body || {}
     if (!text || String(text).length > 220) return res.status(400).json({ error: '语音文本为空或过长。' })
-    const result = await synthesize({ text, voice, localVoice, rate, pitch })
-    res.json({ url: result.url, cached: result.cached, engine: result.provider, seconds: result.seconds })
+    const result = await synthesize({ text, voice, vitsModel, vitsSid, rate, pitch })
+    res.json({ url: result.url, cached: result.cached, engine: result.provider, model: result.model, seconds: result.seconds, sampleRate: result.sampleRate })
   } catch (e) {
     console.error('[api] tts', e.message)
     res.status(503).json({ error: '语音合成暂不可用，请使用阅读模式。' })
@@ -136,5 +136,7 @@ setInterval(() => {
 app.listen(PORT, HOST, () => {
   console.log(`雾灯村 · 狼人杀服务运行在 http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${PORT}`)
   if (!isConfigured()) console.warn('⚠️ 未配置 DEEPSEEK_API_KEY，AI 玩家会使用本地人格回退。')
-  if (!ttsAvailable()) console.warn('⚠️ edge-tts 不可用，前端会回退到浏览器朗读。')
+  if (!ttsAvailable()) console.warn('⚠️ 语音模型不可用，前端会回退到浏览器朗读。')
+  // 预热 VITS，避免第一句台词多等一个模型加载时间。
+  setTimeout(() => { warmupTts().then((ok) => { if (ok) console.log('VITS 本地语音已预热') }) }, 600)
 })

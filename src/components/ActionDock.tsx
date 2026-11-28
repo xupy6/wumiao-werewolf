@@ -55,6 +55,19 @@ export default function ActionDock({
 
   if (!pending) {
     const dead = !human.alive
+    if (narration.preparing) {
+      return (
+        <div className="action-dock dock-auto">
+          <div className="auto-state">
+            <span className="auto-pulse thinking" />
+            <div><b>正在备声</b><small>声音准备好后会与这句台词一起出现，不再出现字幕先跑。</small></div>
+          </div>
+          <div className="auto-actions">
+            <button className="quiet-button" onClick={onSkip}><SkipForward size={15} />跳过</button>
+          </div>
+        </div>
+      )
+    }
     if (narration.speaking) {
       return (
         <div className="action-dock dock-auto">

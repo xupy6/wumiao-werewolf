@@ -47,11 +47,11 @@ export async function advance(id: string, since: number): Promise<GameResponse> 
   return parse<GameResponse>(res)
 }
 
-export async function fetchTts(text: string, voice?: string | null, rate?: string, pitch?: string, localVoice?: string | null): Promise<string> {
+export async function fetchTts(text: string, voice?: string | null, rate?: string, pitch?: string, localVoice?: string | null, vitsModel?: string | null, vitsSid?: number | null): Promise<string> {
   const res = await fetch('/api/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice, localVoice, rate, pitch }),
+    body: JSON.stringify({ text, voice, localVoice, vitsModel, vitsSid, rate, pitch }),
   })
   const data = await parse<{ url: string }>(res)
   return data.url

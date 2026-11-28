@@ -135,7 +135,7 @@ export default function SetupSheet({ open, health, busy, error, voiceOn, onToggl
 
           <button type="button" className="voice-row" onClick={onToggleVoice}>
             <span className="voice-row-icon">{voiceOn ? <Volume2 size={19} /> : <VolumeX size={19} />}</span>
-            <span><b>AI 村民的声音</b><small>{health?.tts.engine === 'android-native' ? 'Android 系统语音；关掉后只看笔录' : 'Kokoro 本地开源语音；关掉后只看笔录'}</small></span>
+            <span><b>AI 村民的声音</b><small>{health?.tts.engine === 'android-native' ? 'Android 系统语音；关掉后只看笔录' : 'VITS 多说话人 22kHz 中文语音；关掉后只看笔录'}</small></span>
             <span className={`switch ${voiceOn ? 'on' : ''}`}><i /></span>
           </button>
 

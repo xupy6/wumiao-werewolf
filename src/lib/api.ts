@@ -29,7 +29,7 @@ export async function advance(id: string, since: number): Promise<GameResponse> 
   return isStandaloneMode() ? local.advanceLocal(id, since) : server.advance(id, since)
 }
 
-export async function fetchTts(text: string, voice?: string | null, rate?: string, pitch?: string, localVoice?: string | null): Promise<string> {
+export async function fetchTts(text: string, voice?: string | null, rate?: string, pitch?: string, localVoice?: string | null, vitsModel?: string | null, vitsSid?: number | null): Promise<string> {
   if (isStandaloneMode()) return local.fetchLocalTts()
-  return server.fetchTts(text, voice, rate, pitch, localVoice)
+  return server.fetchTts(text, voice, rate, pitch, localVoice, vitsModel, vitsSid)
 }

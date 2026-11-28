@@ -28,7 +28,10 @@ function pickChineseVoice() {
 
 export interface VoiceController {
   speaking: boolean
+  preparing: boolean
+  preparingSeq: number | null
   activeSeq: number | null
+  audibleSeq: number | null
   blocked: boolean
   play: (event: GameEvent) => Promise<void>
   stop: () => void
@@ -36,7 +39,10 @@ export interface VoiceController {
 
 export function useVoice(enabled: boolean): VoiceController {
   const [speaking, setSpeaking] = useState(false)
+  const [preparing, setPreparing] = useState(false)
+  const [preparingSeq, setPreparingSeq] = useState<number | null>(null)
   const [activeSeq, setActiveSeq] = useState<number | null>(null)
+  const [audibleSeq, setAudibleSeq] = useState<number | null>(null)
   const [blocked, setBlocked] = useState(false)
   const enabledRef = useRef(enabled)
   const tokenRef = useRef(0)
@@ -47,6 +53,8 @@ export function useVoice(enabled: boolean): VoiceController {
 
   const settle = useCallback(() => {
     setSpeaking(false)
+    setPreparing(false)
+    setPreparingSeq(null)
     setActiveSeq(null)
     const fn = finishRef.current
     finishRef.current = null
@@ -62,6 +70,8 @@ export function useVoice(enabled: boolean): VoiceController {
     try { audio.currentTime = 0 } catch { /* noop */ }
     try { window.speechSynthesis?.cancel() } catch { /* noop */ }
     try { window.WumiaoNative?.stopSpeak?.() } catch { /* noop */ }
+    setPreparing(false)
+    setPreparingSeq(null)
     settle()
   }, [settle])
 
@@ -76,13 +86,23 @@ export function useVoice(enabled: boolean): VoiceController {
     const token = tokenRef.current
     const text = String(event.data?.speech || event.text || '').trim()
     if (!text) return
-    setSpeaking(true)
+    setPreparing(true)
+    setPreparingSeq(event.seq)
+    setSpeaking(false)
     setActiveSeq(event.seq)
     setBlocked(false)
 
     const done = new Promise<void>((resolve) => {
       finishRef.current = resolve
     })
+
+    const markAudible = () => {
+      if (token !== tokenRef.current) return
+      setPreparing(false)
+      setPreparingSeq(null)
+      setSpeaking(true)
+      setAudibleSeq(event.seq)
+    }
 
     const nativeSpeak = (): Promise<void> => new Promise((resolve, reject) => {
       const native = window.WumiaoNative
@@ -100,6 +120,7 @@ export function useVoice(enabled: boolean): VoiceController {
 
     const fallback = () => {
       if (token !== tokenRef.current) return
+      markAudible()
       try {
         window.speechSynthesis.cancel()
         const u = new SpeechSynthesisUtterance(text)
@@ -115,7 +136,10 @@ export function useVoice(enabled: boolean): VoiceController {
           if (token === tokenRef.current) {
             setBlocked(true)
             setSpeaking(false)
+            setPreparing(false)
+            setPreparingSeq(null)
             setActiveSeq(null)
+            setAudibleSeq(event.seq)
             const fn = finishRef.current
             finishRef.current = null
             fn?.()
@@ -125,12 +149,15 @@ export function useVoice(enabled: boolean): VoiceController {
         window.speechSynthesis.speak(u)
       } catch {
         setBlocked(true)
+        setPreparingSeq(null)
+        setAudibleSeq(event.seq)
         settle()
       }
     }
 
     if (isStandaloneMode() && hasNativeBridge()) {
       try {
+        markAudible()
         await nativeSpeak()
         if (token === tokenRef.current) settle()
       } catch {
@@ -140,11 +167,14 @@ export function useVoice(enabled: boolean): VoiceController {
     }
 
     try {
-      const url = await fetchTts(text, event.data?.voice, event.data?.rate, event.data?.pitch, event.data?.localVoice)
+      const url = await fetchTts(text, event.data?.voice, event.data?.rate, event.data?.pitch, event.data?.localVoice, event.data?.vitsModel, event.data?.vitsSid)
       if (token !== tokenRef.current) return
       const audio = getSharedAudio()
       audio.src = url
       audio.volume = 1
+      audio.onplaying = () => {
+        if (token === tokenRef.current) markAudible()
+      }
       audio.onended = () => {
         if (token === tokenRef.current) settle()
       }
@@ -152,6 +182,7 @@ export function useVoice(enabled: boolean): VoiceController {
         if (token === tokenRef.current) fallback()
       }
       await audio.play()
+      markAudible()
     } catch (e) {
       if (token !== tokenRef.current) return
       // 服务器 TTS 失败：Android 原生 TTS → 浏览器 speechSynthesis
@@ -167,5 +198,5 @@ export function useVoice(enabled: boolean): VoiceController {
     return done
   }, [settle, stop])
 
-  return { speaking, activeSeq, blocked, play, stop }
+  return { speaking, preparing, preparingSeq, activeSeq, audibleSeq, blocked, play, stop }
 }

@@ -6,10 +6,13 @@ import type { VoiceController } from '../lib/useVoice'
 
 const IGNORE = new Set(['wolf_whisper', 'seer_prompt', 'witch_prompt', 'hunter_prompt', 'your_turn', 'human_vote', 'wolf_choice', 'seer_result', 'witch_choice', 'village_waits'])
 
-function significant(events: GameEvent[]) {
+function significant(events: GameEvent[], hideSeq: number | null) {
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i]
-    if (!IGNORE.has(e.type)) return e
+    if (IGNORE.has(e.type)) continue
+    // 声音尚未真正开始前，不显示这句 AI 台词，避免字幕先跑。
+    if (hideSeq != null && e.seq === hideSeq) continue
+    return e
   }
   return null
 }
@@ -23,7 +26,7 @@ export default function DialoguePanel({
   voiceOn: boolean
   onReplay: () => void
 }) {
-  const event = significant(events)
+  const event = significant(events, voiceOn ? narration.preparingSeq : null)
   const isSpeech = event?.type === 'speech'
   const actor = isSpeech && event.actorId != null ? state.players.find((p) => p.id === event.actorId) : null
   const active = narration.speaking && narration.activeSeq === event?.seq
@@ -91,7 +94,7 @@ export default function DialoguePanel({
           )}
         </>
       ) : (
-        <blockquote className="narrative-text waiting-text">灯芯还很长。桌上的人正在等你先开口。</blockquote>
+        <blockquote className="narrative-text waiting-text">{narration.preparing ? '声音还在路上。等灯芯爆一下，台词就会和声音一起落下。' : '灯芯还很长。桌上的人正在等你先开口。'}</blockquote>
       )}
     </section>
   )

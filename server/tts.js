@@ -5,45 +5,55 @@ import path from 'node:path'
 
 const EDGE_BIN = process.env.EDGE_TTS_BIN || '/opt/python/bin/edge-tts'
 const PYTHON = process.env.PYTHON_BIN || 'python3'
-const WORKER = path.resolve('server/kokoro_worker.py')
-const MODEL = path.resolve('models/kokoro/kokoro-v1.1-zh.int8.onnx')
-const VOICES = path.resolve('models/kokoro/voices-v1.1-zh.bin')
+const WORKER = path.resolve('server/vits_worker.py')
+const MODELS = {
+  theresa: {
+    dir: path.resolve('models/vits-zh-theresa'),
+    file: 'theresa.onnx',
+  },
+  fanchen: {
+    dir: path.resolve('models/vits-zh-fanchen'),
+    file: 'vits-zh-hf-fanchen-C.onnx',
+  },
+}
 const DIR = path.resolve('.cache/tts')
 mkdirSync(DIR, { recursive: true })
 
-const LOCAL_VOICES = new Set([
-  'zf_001', 'zf_002', 'zf_003', 'zf_004', 'zm_009', 'zm_010', 'zm_011', 'zm_012',
-])
 const EDGE_VOICES = new Set([
   'zh-CN-XiaoxiaoNeural', 'zh-CN-XiaoyiNeural', 'zh-CN-YunjianNeural',
   'zh-CN-YunxiNeural', 'zh-CN-YunxiaNeural', 'zh-CN-YunyangNeural',
   'zh-CN-liaoning-XiaobeiNeural', 'zh-CN-shaanxi-XiaoniNeural',
 ])
-const EDGE_FOR_LOCAL = {
-  zf_001: 'zh-CN-XiaoxiaoNeural', zf_002: 'zh-CN-XiaoyiNeural',
-  zf_003: 'zh-CN-XiaoxiaoNeural', zf_004: 'zh-CN-XiaoyiNeural',
-  zm_009: 'zh-CN-YunjianNeural', zm_010: 'zh-CN-YunxiNeural',
-  zm_011: 'zh-CN-YunyangNeural', zm_012: 'zh-CN-YunjianNeural',
-}
 
-export function kokoroAvailable() {
-  return existsSync(MODEL) && existsSync(VOICES) && existsSync(WORKER)
+export function vitsModelAvailable(name) {
+  const m = MODELS[name]
+  return Boolean(m && existsSync(path.join(m.dir, m.file)) && existsSync(path.join(m.dir, 'lexicon.txt')) && existsSync(path.join(m.dir, 'tokens.txt')))
+}
+export function vitsAvailable() {
+  return existsSync(WORKER) && (vitsModelAvailable('theresa') || vitsModelAvailable('fanchen'))
 }
 export function edgeAvailable() {
   return existsSync(EDGE_BIN)
 }
 export function ttsAvailable() {
-  return kokoroAvailable() || edgeAvailable()
+  return vitsAvailable() || edgeAvailable()
 }
+export function warmupTts() {
+  if (!vitsAvailable()) return Promise.resolve(false)
+  return startWorker().then(() => true).catch(() => false)
+}
+
 export function providerInfo() {
-  const local = kokoroAvailable()
+  const local = vitsAvailable()
   const edge = edgeAvailable()
+  const models = Object.keys(MODELS).filter(vitsModelAvailable)
   return {
     available: local || edge,
-    engine: local ? 'kokoro' : edge ? 'edge' : 'none',
+    engine: local ? 'vits' : edge ? 'edge' : 'none',
     local,
     edge,
-    model: local ? 'Kokoro-82M-v1.1-zh (int8, Apache-2.0)' : null,
+    models,
+    model: local ? 'VITS 多说话人中文模型（Theresa 22kHz / Fanchen 16kHz）' : null,
   }
 }
 
@@ -63,18 +73,18 @@ function rejectAll(err) {
 
 function startWorker() {
   if (worker && workerReady) return workerReady
-  if (!kokoroAvailable()) return Promise.reject(new Error('本地开源语音模型未安装'))
+  if (!vitsAvailable()) return Promise.reject(new Error('本地 VITS 语音模型未安装'))
   workerReady = new Promise((resolve, reject) => {
     let settled = false
     const child = spawn(PYTHON, [WORKER], {
       cwd: path.resolve('.'),
-      env: { ...process.env, PYTHONUNBUFFERED: '1', KOKORO_MODEL: MODEL, KOKORO_VOICES: VOICES },
+      env: { ...process.env, PYTHONUNBUFFERED: '1' },
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     worker = child
     const bootTimer = setTimeout(() => {
-      if (!settled) { settled = true; reject(new Error('开源语音模型加载超时')); try { child.kill('SIGKILL') } catch {} }
-    }, 50000)
+      if (!settled) { settled = true; reject(new Error('本地语音模型加载超时')); try { child.kill('SIGKILL') } catch { /* noop */ } }
+    }, 60000)
     const fail = (err) => {
       clearTimeout(bootTimer)
       if (!settled) { settled = true; reject(err) }
@@ -84,12 +94,12 @@ function startWorker() {
     }
     child.on('error', fail)
     child.on('exit', (code) => {
-      if (!settled) fail(new Error(`开源语音进程退出（${code}）`))
-      else { rejectAll(new Error(`开源语音进程退出（${code}）`)); workerReady = null; worker = null }
+      if (!settled) fail(new Error(`本地语音进程退出（${code}）`))
+      else { rejectAll(new Error(`本地语音进程退出（${code}）`)); workerReady = null; worker = null }
     })
     child.stderr.on('data', (chunk) => {
       const line = chunk.toString()
-      if (/error|traceback|failed/i.test(line)) console.warn('[kokoro]', line.slice(0, 400))
+      if (/error|traceback|failed/i.test(line)) console.warn('[vits]', line.slice(0, 400))
     })
     child.stdout.on('data', (chunk) => {
       stdoutBuffer += chunk.toString()
@@ -101,7 +111,7 @@ function startWorker() {
         try { msg = JSON.parse(line) } catch { continue }
         if (msg.ready !== undefined) {
           clearTimeout(bootTimer)
-          if (msg.ready) { if (!settled) { settled = true; resolve() } }
+          if (msg.ready) { if (!settled) { settled = true; resolve(msg) } }
           else if (!settled) { settled = true; reject(new Error(msg.error || '模型加载失败')) }
           continue
         }
@@ -120,17 +130,17 @@ function startWorker() {
   return workerReady
 }
 
-function localRequest(text, localVoice, speed, outFile) {
+function localRequest(text, model, sid, speed, outFile) {
   return new Promise(async (resolve, reject) => {
     try {
       await startWorker()
       const id = ++workerSeq
       const timer = setTimeout(() => {
         pending.delete(id)
-        reject(new Error('开源语音推理超时'))
-      }, 60000)
-      pending.set(id, { resolve: (msg) => resolve({ ...msg, out: outFile }), reject, timer })
-      worker.stdin.write(JSON.stringify({ id, text, voice: localVoice, speed, out: outFile }) + '\n')
+        reject(new Error('本地语音推理超时'))
+      }, 90000)
+      pending.set(id, { resolve: (msg) => resolve({ ...msg, outFile }), reject, timer })
+      worker.stdin.write(JSON.stringify({ id, text, model, sid, speed, out: outFile }) + '\n')
     } catch (e) { reject(e) }
   })
 }
@@ -161,31 +171,34 @@ function edgeRequest(text, voice, rate, pitch) {
   })
 }
 
-export async function synthesize({ text, voice, localVoice, rate = '0%', pitch = '0Hz' }) {
-  const clean = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 190)
+export async function synthesize({ text, voice, vitsModel, vitsSid, rate = '0%', pitch = '0Hz' }) {
+  const clean = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200)
   if (clean.length < 1) throw new Error('文本为空')
   const speed = Math.max(0.72, Math.min(1.3, 1 + (parseInt(rate, 10) || 0) / 100))
-  const local = LOCAL_VOICES.has(localVoice) ? localVoice : 'zf_001'
+  const model = vitsModel === 'fanchen' && vitsModelAvailable('fanchen') ? 'fanchen'
+    : vitsModel === 'theresa' && vitsModelAvailable('theresa') ? 'theresa'
+      : vitsModelAvailable('theresa') ? 'theresa' : 'fanchen'
+  const sid = Math.max(0, Math.min(2000, Number(vitsSid) || 0))
 
-  if (kokoroAvailable()) {
-    const cacheKey = createHash('sha256').update(JSON.stringify(['kokoro', clean, local, speed])).digest('hex').slice(0, 24)
-    const cacheFile = path.join(DIR, `local-${cacheKey}.wav`)
+  if (vitsAvailable() && vitsModelAvailable(model)) {
+    const cacheKey = createHash('sha256').update(JSON.stringify(['vits', clean, model, sid, speed])).digest('hex').slice(0, 24)
+    const cacheFile = path.join(DIR, `vits-${cacheKey}.wav`)
     if (existsSync(cacheFile) && statSync(cacheFile).size > 1000) {
-      return { url: `/audio/${path.basename(cacheFile)}`, provider: 'kokoro', cached: true }
+      return { url: `/audio/${path.basename(cacheFile)}`, provider: 'vits', model, cached: true }
     }
     try {
-      const res = await localRequest(clean, local, speed, cacheFile)
-      return { url: `/audio/${path.basename(cacheFile)}`, provider: 'kokoro', cached: false, seconds: res.seconds }
+      const res = await localRequest(clean, model, sid, speed, cacheFile)
+      return { url: `/audio/${path.basename(cacheFile)}`, provider: 'vits', model, cached: false, seconds: res.seconds, sampleRate: res.sampleRate }
     } catch (e) {
-      console.warn('[tts] 开源语音失败，回退 Edge：', e.message)
+      console.warn('[tts] VITS 失败，回退 Edge：', e.message)
     }
   }
 
-  if (!edgeAvailable()) throw new Error('开源语音与 Edge TTS 均不可用')
+  if (!edgeAvailable()) throw new Error('VITS 与 Edge TTS 均不可用')
   let lastErr
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const edgeVoice = EDGE_VOICES.has(voice) ? voice : (EDGE_FOR_LOCAL[local] || 'zh-CN-XiaoxiaoNeural')
+      const edgeVoice = EDGE_VOICES.has(voice) ? voice : 'zh-CN-XiaoxiaoNeural'
       const res = await edgeRequest(clean, edgeVoice, rate, pitch)
       return { url: `/audio/${path.basename(res.file)}`, provider: 'edge', cached: false }
     } catch (e) {

@@ -4,11 +4,19 @@ dist
 .cache
 *.log
 .DS_Store
-models/kokoro/*.onnx
-models/kokoro/*.bin
 
 # Android build outputs & local signing
 android/build/
 release/
 *.idsig
 .wumiao-signing/
+models/vits-zh-theresa/*.onnx
+models/vits-zh-theresa/*.txt
+models/vits-zh-theresa/*.fst
+models/vits-zh-fanchen/*.onnx
+models/vits-zh-fanchen/*.txt
+models/vits-zh-fanchen/*.fst
+models/**/*.onnx
+models/**/*.bin
+models/**/*.txt
+models/**/*.fst

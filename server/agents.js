@@ -94,7 +94,7 @@ ${privateFacts(game, bot).join('\n')}
 
 发言规则：
 1. 只输出一个 JSON 对象，字段：speech, accuse, trust, claim, emotion, reasoning。
-2. speech 必须是自然中文口语，40-105 个汉字，适合朗读；不要出现“作为AI”“根据数据”等词。
+2. speech 必须是自然中文口语，30-65 个汉字，适合朗读；优先一句话说完；不要出现“作为AI”“根据数据”等词。
 3. accuse 是你要公开怀疑的玩家座位号（数字），没有则 null；trust 同理。只能选场上活着的人，不能选自己。
 4. claim 只能取 none/seer/witch/hunter/villager。只有你真的决定公开身份时才填具体身份；狼人可以悍跳，但不要凭空声称知道狼人的夜间刀口。
 5. emotion 取 calm/tense/angry/sad/confident/hesitant。

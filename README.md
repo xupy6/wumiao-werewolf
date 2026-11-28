@@ -1,6 +1,6 @@
 # 雾灯村 · 狼人杀
 
-一款单机中文狼人杀 App。你与 5–8 位由 DeepSeek 驱动的 AI 村民围桌夜谈：他们会根据私密身份、性格、公开笔录与自己不断变化的“心证”发言、藏身份、带票和撒谎。AI 台词用本机 **Kokoro 中文开源语音模型**朗读，也可以用语音输入说自己的发言。
+一款单机中文狼人杀 App。你与 5–8 位由 DeepSeek 驱动的 AI 村民围桌夜谈：他们会根据私密身份、性格、公开笔录与自己不断变化的“心证”发言、藏身份、带票和撒谎。AI 台词用本机 **VITS 多说话人中文语音模型**朗读，也可以用语音输入说自己的发言。
 
 ![首页](docs/screenshots/home.png)
 ![对局](docs/screenshots/game.png)
@@ -13,8 +13,8 @@
 
 | 版本 | 适合谁 | 依赖 |
 | --- | --- | --- |
-| **[雾灯村 · 独立版 APK](https://github.com/xupy6/wumiao-werewolf/releases/latest/download/Wumiao-1.0.0-standalone.apk)** | 直接安装使用、分享给别人 | 只需网络；首次打开自行填入 DeepSeek API Key |
-| **[雾灯村 · 本机版 APK](https://github.com/xupy6/wumiao-werewolf/releases/latest/download/Wumiao-1.0.0-local.apk)** | 已经在这台手机运行 DSH 服务的人 | 需要 `127.0.0.1:4173` 服务；保留 Kokoro 开源语音 |
+| **[雾灯村 · 独立版 APK](https://github.com/xupy6/wumiao-werewolf/releases/latest/download/Wumiao-1.0.1-standalone.apk)** | 直接安装使用、分享给别人 | 只需网络；首次打开自行填入 DeepSeek API Key |
+| **[雾灯村 · 本机版 APK](https://github.com/xupy6/wumiao-werewolf/releases/latest/download/Wumiao-1.0.1-local.apk)** | 已经在这台手机运行 DSH 服务的人 | 需要 `127.0.0.1:4173` 服务；保留 VITS 开源语音 |
 
 两个 APK 包名不同，可以同时安装。Android 7.0+。
 
@@ -51,7 +51,7 @@ npm run build
 - **完整流程**：看牌 → 夜晚（狼刀/查验/女巫用药）→ 天光 → 发言 → 投票 → 放逐 → 猎人开枪 → 下一夜 → 终局复盘。
 - **自建 DeepSeek 多智能体**：8 位 AI 各有姓名、职业、性格、说话风格与音色；每局随机入座，随机分牌。不是 DeepSeek Harness；Agent 循环、人格、心证与决策都在本项目内。
 - **开局可指定身份**，或把身份交给随机；六人局自动禁用猎人。
-- **AI 语音**：本机版使用 Kokoro-82M-v1.1-zh 中文开源模型（Apache-2.0），每种角色不同音色；独立 APK 使用 Android 系统 TTS，失败回退浏览器朗读。
+- **AI 语音**：本机版使用 VITS 多说话人中文模型（Theresa 22kHz / Fanchen 16kHz）（Apache-2.0），每种角色不同音色；独立 APK 使用 Android 系统 TTS，失败回退浏览器朗读。
 - **ASR 语音输入**：在轮到发言时点击麦克风，用浏览器 Web Speech 识别中文；不支持时明确提示改用文字。
 - **博弈心证**：贝叶斯怀疑更新、票型预判、狼队威胁评估、收益函数、level-k 式跟票估计。
 - **NLP 侧写**：分析发言中的含糊、自证、攻击性、证据密度和复读程度，作为 AI 更新怀疑的弱信号；终局展示每位 AI 的语言侧写。
@@ -78,8 +78,8 @@ Node + Express（server/）
   ├── gameTheory.js   贝叶斯心证 / 狼刀威胁 / 投票收益 / 预判票型
   ├── nlp.js          中文语用特征与终局侧写
   ├── deepseek.js     Chat Completions 客户端（超时/重试/JSON 解析）
-  └── tts.js          Kokoro 本地 worker → Edge TTS 回退 → 音频缓存
-        └── kokoro_worker.py  ONNX + misaki 中文 G2P，常驻进程
+  └── tts.js          VITS 本地 worker → Edge TTS 回退 → 音频缓存
+        └── vits_worker.py  sherpa-onnx VITS 双模型，常驻进程
 ```
 
 每个 AI 村民的发言提示词包含：自己的身份与私密信息、公开笔录、场上身份宣称、当前心证 Top4、性格与说话风格、难度对应的策略。模型输出结构化 JSON（发言、指控、信任、身份宣称、情绪、内部策略），服务端再更新所有 AI 的心证。AI 的投票与狼刀由独立的博弈函数完成，不依赖模型是否擅长数学。
@@ -117,21 +117,21 @@ EDGE_TTS_BIN=/opt/python/bin/edge-tts
 
 ### 开源语音
 
-Kokoro 中文模型约 163 MB，下载一次：
+VITS 中文双模型约 240 MB，下载一次：
 
 ```bash
-python3 scripts/download-kokoro.py
+python3 scripts/download-vits.py
 ```
 
 依赖：
 
 ```bash
-python3 -m pip install kokoro-onnx soundfile "misaki[zh]"
+python3 -m pip install sherpa-onnx soundfile
 ```
 
-模型文件放在 `models/kokoro/`：
-- `kokoro-v1.1-zh.int8.onnx`
-- `voices-v1.1-zh.bin`
+模型文件放在：
+- `models/vits-zh-theresa/`：Theresa 22.05kHz，804 个女声音色
+- `models/vits-zh-fanchen/`：Fanchen-C 16kHz，187 个男女声音色
 
 如果模型缺失，服务会自动回退到 Edge TTS；Edge 也不可用时，前端回退到系统 `speechSynthesis`。本项目的模型文件已下载并验证可合成。
 
@@ -142,7 +142,7 @@ npx tsc --noEmit
 node --check server/*.js
 ```
 
-已实际验证：6 人/8 人开局与完整对局、夜间狼刀/验人/女巫、发言、投票、猎人、终局复盘、DeepSeek 结构化发言、本机 Kokoro 中文语音合成、PWA 打开和页面无控制台错误。真实麦克风 ASR 依赖设备权限与浏览器支持，需在手机上手动授权。
+已实际验证：6 人/8 人开局与完整对局、夜间狼刀/验人/女巫、发言、投票、猎人、终局复盘、DeepSeek 结构化发言、VITS 双模型中文语音合成、字幕与音频同步显示、PWA 打开和页面无控制台错误。真实麦克风 ASR 依赖设备权限与浏览器支持，需在手机上手动授权。
 
 ## 目录
 
@@ -152,7 +152,7 @@ src/              React 界面
 src/components/   首页、身份、圆桌、笔录、行动、复盘、抽屉
 src/lib/          API、语音播放、ASR、标签
 public/           PWA 图标 / manifest / service worker
-models/kokoro/    Kokoro 中文模型（大文件）
+models/vits-zh-theresa/    VITS 中文双模型（大文件）
 scripts/          模型下载、图标生成
 docs/screenshots/ 视觉截图
 design-notes.md   设计规划与自查
@@ -163,13 +163,13 @@ design-notes.md   设计规划与自查
 - 独立 APK 的 API Key 保存在本机 WebView localStorage，未做硬件加密；请使用单独的、限额的 DeepSeek Key。
 - 本机版 APK / PWA 的对局存放在服务端内存，重启服务会丢失未结束的牌局；浏览器刷新仍可通过 `?game=` / localStorage 恢复。
 - APK 用本机生成的签名密钥签名，密钥不在仓库；如换机重新构建，安装前需要卸载旧版。
-- 本机开源语音每句约 2–4 秒，取决于句长和手机性能；已做磁盘缓存。
+- 本机 VITS 语音每句约 3–8 秒（手机 CPU），首次会略慢；界面会显示「正在备声」，字幕与声音同时出现，不再先跑字幕。
 - 中文 ASR 使用浏览器能力，Chrome 支持最好；本地服务地址需是 `127.0.0.1` 或 HTTPS 才能申请麦克风权限。
 - DeepSeek 不可用时，AI 会退化为本地人格模板，游戏仍可继续。
 
 ## 许可与来源
 
-- Kokoro-82M-v1.1-zh：Apache-2.0；`kokoro-onnx`：MIT；`misaki`：Apache-2.0。
+- VITS（Theresa / Fanchen-C）：Apache-2.0；`sherpa-onnx`：Apache-2.0。
 - 设计参考：`anthropics/skills` 的 `frontend-design`（见 `.skills/frontend-design/`）。
 - 图标：Lucide（ISC）。
 - 本项目内的人物画像、月轮、狼徽、山村背景均为自制 SVG，不依赖外链图片。

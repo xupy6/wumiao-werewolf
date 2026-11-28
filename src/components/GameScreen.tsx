@@ -35,9 +35,15 @@ export default function GameScreen({
   }, [pending?.type, pending?.createdAt])
 
   const latestSpeech = useMemo(() => {
-    for (let i = events.length - 1; i >= 0; i--) if (events[i].type === 'speech') return events[i]
+    for (let i = events.length - 1; i >= 0; i--) {
+      const e = events[i]
+      if (e.type !== 'speech') continue
+      // 当前正在等语音的 AI 台词先不点亮座位；声音开始时再同步。
+      if (voiceOn && narration.preparingSeq != null && e.seq === narration.preparingSeq) continue
+      return e
+    }
     return null
-  }, [events])
+  }, [events, voiceOn, narration.preparingSeq])
 
   const latestVote = useMemo(() => {
     for (let i = events.length - 1; i >= 0; i--) if (events[i].type === 'vote_result') return events[i]

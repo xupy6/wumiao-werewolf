@@ -3,7 +3,7 @@
 两个 APK 共用 `MainActivity.java`：
 
 - `standalone`：加载 APK 内置的 `assets/www`，使用自建前端引擎直连 DeepSeek，并用 Android TTS/ASR 处理语音；用户首次打开时自行填写 Key。
-- `local`：加载 `http://127.0.0.1:4173`，保留 Kokoro 本地开源语音；服务不在线时显示启动指引。
+- `local`：加载 `http://127.0.0.1:4173`，保留 VITS 多说话人本地语音；服务不在线时显示启动指引。
 
 构建（本机已经准备 R8/Android 平台 jar/aapt2）：
 

@@ -199,7 +199,7 @@ export default function ResultScreen({
           <button className="quiet-button" onClick={copySummary}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? '已复制' : '复制复盘'}</button>
           <button className="quiet-button" onClick={onOpenRules}>引擎与规则</button>
         </div>
-        <footer className="result-foot">{isStandaloneMode() ? '雾灯村 · 狼人杀　|　AI 村民由 DeepSeek 驱动，语音由 Android 原生 TTS 朗读' : '雾灯村 · 狼人杀　|　AI 村民由 DeepSeek 驱动，语音优先由本机 Kokoro 开源模型合成'}</footer>
+        <footer className="result-foot">{isStandaloneMode() ? '雾灯村 · 狼人杀　|　AI 村民由 DeepSeek 驱动，语音由 Android 原生 TTS 朗读' : '雾灯村 · 狼人杀　|　AI 村民由 DeepSeek 驱动，语音由本机 VITS 多说话人中文模型合成'}</footer>
       </div>
     </div>
   )

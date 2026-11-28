@@ -97,7 +97,7 @@ export default function HomeScreen({ health, onStart, onRules, onSettings }: {
           ) : <span>正在确认灯火…</span>}
           <span className="engine-sep" />
           <Volume2 size={13} />
-          <span>{health?.tts.available ? (health.tts.engine === 'android-native' ? 'Android 原生语音' : health.tts.engine === 'browser' ? '浏览器朗读' : health.tts.local ? 'Kokoro 开源语音就绪' : '云端语音就绪') : '浏览器朗读'}</span>
+          <span>{health?.tts.available ? (health.tts.engine === 'android-native' ? 'Android 原生语音' : health.tts.engine === 'browser' ? '浏览器朗读' : health.tts.local ? 'VITS 中文语音就绪' : '云端语音就绪') : '浏览器朗读'}</span>
         </div>
       </footer>
     </div>
